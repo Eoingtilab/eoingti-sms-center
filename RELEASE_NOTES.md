@@ -1,8 +1,12 @@
-# EOINGTI SMS Center 1.1.0
+# EOINGTI SMS Center 1.1.1
 
 대한바둑협회에서 사용하던 문자관리 패키지를 독립 설치형 WordPress 플러그인으로 정리했습니다. 별도 테마나 WooCommerce 없이 설치할 수 있습니다.
 
-## 주요 변경
+## 1.1.1 표시 보정
+
+운영 사이트의 기존 관리자 스타일이 body 글꼴을 강제로 지정할 때 공통킷 Pretendard가 상속되지 않는 문제를 수정했습니다. 문자관리 헤더·본문 컨테이너에 공통킷 글꼴을 직접 지정합니다. 다른 관리자 화면·사이트 공개 화면의 글꼴이나 공통킷 원본은 수정하지 않습니다. 1.1.0 이후 문자 발송·NHN·데이터 처리 기능은 변경하지 않았습니다.
+
+## 포함된 주요 변경
 
 - NalApps WordPress Plugin Standard v4.7.0의 공통 관리자 디자인, Pretendard 타이포그래피 및 PC·모바일 화면 적용
 - 문자 작성, 주소록, 발송 내역, NHN 연결 네 화면 통일
@@ -17,7 +21,7 @@
 
 ## 설치
 
-릴리스에 첨부된 **eoingti-sms-center-1.1.0.zip**을 다운로드하여 WordPress 관리자 → 플러그인 → 새 플러그인 추가 → 플러그인 업로드에서 설치·활성화합니다. GitHub가 제공하는 전체 저장소 Source code ZIP은 설치용 파일이 아닙니다.
+릴리스에 첨부된 **eoingti-sms-center-1.1.1.zip**을 다운로드하여 WordPress 관리자 → 플러그인 → 새 플러그인 추가 → 플러그인 업로드에서 설치·활성화합니다. GitHub가 제공하는 전체 저장소 Source code ZIP은 설치용 파일이 아닙니다.
 
 PHP 8.1 이상, WordPress 6.4 이상을 요구합니다. 문자 인코딩과 암호화에 iconv 및 OpenSSL AES-256-GCM이 필요하며 XLSX에는 ZipArchive·SimpleXML이 추가로 필요합니다.
 
@@ -30,3 +34,12 @@ NHN 연결에서 App Key·Secret Key·등록 발신번호를 설정합니다. �
 본 버전은 일반 업무·안내 SMS/LMS를 지원합니다. 광고 전용 API, 예약 문자, MMS 및 080 수신거부 서비스 연동은 포함하지 않습니다. 문자 비용은 NHN 계약에 따라 발생합니다.
 
 정확한 설치 파일 SHA-256은 함께 첨부한 .sha256 파일, 검증 환경과 결과는 QA_REPORT.md, 승인된 사이트 적용 결과는 DEPLOYMENT.md에서 확인할 수 있습니다.
+
+## 사용 안내와 적용 결과
+
+- [설치·운영 안내](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/OPERATIONS.md): 처음 설치, 주소록/엑셀, 문자 작성, 결과 조회와 문제 해결
+- [실제 적용 기록](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/DEPLOYMENT.md): new.eoingti.com 설치·활성화 및 승인된 SMS 1건 전달 완료
+- [업무계획 완료 체크](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/WORK_PLAN.md)
+- 함께 첨부한 LICENSE.txt는 라이선스 전문입니다. OPERATIONS.md는 내려받아 보관할 수 있는 운영 안내입니다.
+
+기존 v1.1.0 태그와 설치 ZIP은 그대로 보존합니다. 1.1.1은 글꼴 표시 보정과 버전만 바꾼 새 패키지이며, 전체 기능 검증을 반복하지 않고 변경된 표시 범위에 집중해 확인합니다. 운영 결과와 배포 도구·안내서 보완은 저장소 main에 기록합니다.

@@ -2,6 +2,14 @@
 
 NHN Cloud SMS/LMS를 이용하는 독립 설치형 WordPress 관리자 플러그인입니다. 대한바둑협회 사이트나 별도 테마, WooCommerce, CRM 플러그인 없이 사용할 수 있습니다. 관리자 권한이 필요하며 일반 업무·안내 문자 범위로 제공됩니다.
 
+## 바로 사용하기
+
+- [1.1.1 설치 ZIP 다운로드](https://github.com/Eoingtilab/eoingti-sms-center/releases/download/v1.1.1/eoingti-sms-center-1.1.1.zip)
+- [설치·주소록·발송·문제 해결 안내](OPERATIONS.md)
+- [정식 릴리스와 체크섬](https://github.com/Eoingtilab/eoingti-sms-center/releases/tag/v1.1.1)
+
+2026-12-13 `new.eoingti.com`에 설치·연결하고 승인된 SMS 1건의 NHN 전달 완료를 확인했습니다. 실제 적용 범위와 결과는 [운영 설치 기록](DEPLOYMENT.md)에 남겼습니다.
+
 ## 설치 및 연결
 
 1. GitHub Releases의 `eoingti-sms-center-<version>.zip`을 다운로드합니다. 저장소 소스 ZIP이 아닌 릴리스 설치 ZIP을 사용합니다.
@@ -55,7 +63,7 @@ ROOM-PC의 해당 프로젝트 디렉터리에서 개발합니다. `WORK_PLAN.md
 
 ## 릴리스 정책
 
-1.1.0 설치 ZIP과 변경 이력은 GitHub Releases에서 제공합니다. 설치 파일과 운영 사이트의 검증 범위는 QA_REPORT.md, 운영 적용 결과는 DEPLOYMENT.md에 기록합니다. 다른 사이트에 설치할 때에는 해당 사이트의 NHN 연결과 승인된 시험 번호로 수신을 확인하십시오.
+1.1.1 설치 ZIP과 변경 이력은 GitHub Releases에서 제공합니다. 1.1.0의 기능을 유지하면서 운영 관리자 스타일의 글꼴 충돌을 보정합니다. 설치 파일과 운영 사이트의 검증 범위는 QA_REPORT.md, 운영 적용 결과는 DEPLOYMENT.md에 기록합니다. 다른 사이트에 설치할 때에는 해당 사이트의 NHN 연결과 승인된 시험 번호로 수신을 확인하십시오.
 
 ## 기존 연결 가져오기와 설치 진단
 
@@ -64,3 +72,7 @@ ROOM-PC의 해당 프로젝트 디렉터리에서 개발합니다. `WORK_PLAN.md
 여러 관리자가 동시에 설정을 변경하거나 오래 열린 설정 화면을 저장하면 덮어쓰지 않고 새로고침을 안내합니다. 긴급 발송 중지는 오래된 폼에서도 최신 설정을 기준으로 적용합니다. 미리보기 뒤 본문이나 수신자를 변경하면 이전 발송 확인이 비활성화되므로 새 미리보기를 만들어야 합니다.
 
 플러그인 목록의 **NHN 연결** 링크로 바로 설정할 수 있습니다. **도구 → 사이트 건강**에서는 필수 PHP 인코딩·암호화 기능, XLSX 선택 기능, 보관 정리 일정을 읽기 전용으로 진단합니다. 이 검사는 문자를 보내거나 저장된 연결 키를 읽지 않습니다.
+
+## 라이선스
+
+GPL-2.0-or-later로 배포합니다. [라이선스 전문](LICENSE.txt)과 [공통킷 고지](eoingti-sms-center/LICENSE-NALAPPS.txt)를 함께 확인할 수 있습니다. 정식 릴리스에는 설치 ZIP·체크섬과 운영 안내·라이선스 파일을 제공합니다.

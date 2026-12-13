@@ -1,4 +1,7 @@
 /* Product-only layout. Tokens and common components come from the pinned NalApps kit. */
+/* Keep the canonical text stack on product containers when the host overrides body fonts. */
+body.eoingti-sms-admin-screen .esms,
+body.eoingti-sms-admin-screen .esms-header{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,Roboto,"Helvetica Neue","Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
 body.eoingti-sms-admin-screen .esms{max-width:1440px;color:var(--nalapps-text)}
 .esms .esms-help{margin:0 0 16px;color:var(--nalapps-muted)}
 .esms summary{cursor:pointer;color:var(--nalapps-primary-dark)}

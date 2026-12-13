@@ -109,6 +109,16 @@ async function screens(page,rc){
       check(await page.locator('.nalapps-nav [aria-current=page]').count()===1,'active nav '+(tab||'send'));
       check(await page.locator('body.nalapps-admin-screen').count()===1,'body scope '+(tab||'send'));
       check(await page.locator('#eoingti-sms-nalapps-ui-css').count()===1,'canonical style loaded '+(tab||'send'));
+      const hostFont=await page.addStyleTag({content:"body.wp-admin {font-family:'Segoe UI','Open Sans',sans-serif!important;}"});
+      const fonts=await page.evaluate(()=>{
+        const family=selector=>getComputedStyle(document.querySelector(selector)).fontFamily;
+        return {body:family('body.wp-admin'),header:family('.esms-header h1'),nav:family('.nalapps-nav [aria-current=page]'),
+          panel:family('.esms .nalapps-panel-heading h2'),icon:family('.esms-header .dashicons')};
+      });
+      check([fonts.header,fonts.nav,fonts.panel].every(font=>/^[\"']?Pretendard/.test(font)),'product typography survives host body font '+(tab||'send'));
+      check(fonts.body.includes('Segoe UI')&&!fonts.body.includes('Pretendard'),'host body font remains unchanged '+(tab||'send'));
+      check(fonts.icon.toLowerCase().includes('dashicons'),'icon font remains dashicons '+(tab||'send'));
+      await hostFont.evaluate(node=>node.remove());
       const sizes=await page.locator('.esms input[type=text], .esms input[type=tel], .esms input[type=search], .esms input[type=file]').evaluateAll(items=>items.filter(e=>e.getBoundingClientRect().height>0).map(e=>({name:e.name,height:e.getBoundingClientRect().height})));
       check(sizes.every(e=>e.height>=39),'consistent input geometry '+(tab||'send')+' '+JSON.stringify(sizes));
       await page.screenshot({path:path.join(evidence,(tab||'send')+'.png'),fullPage:true,animations:'disabled'});
