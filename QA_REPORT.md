@@ -35,7 +35,14 @@
 
 ## 최종 증거 경로
 
-- 전체 기능 및 업데이트: \`.test-env/qa-nkhj2l2c/evidence-fresh/\`, \`.test-env/qa-nkhj2l2c/evidence-upgrade/\` (72 + 49 = 121개).
-- 최종 CSS 보정 ZIP: \`.test-env/qa-il17_0at/evidence-layout/\` (40개).
-- 최종 제품 소스의 이전 통합 검증 이후 변경 파일은 \`assets/admin.css\` 하나뿐이며 스마트폰 도구막대 여백의 제품 한정 보정이다.
+- 전체 기능 및 업데이트: `.test-env/qa-nkhj2l2c/evidence-fresh/`, `.test-env/qa-nkhj2l2c/evidence-upgrade/` (72 + 49 = 121개).
+- 최종 CSS 보정 ZIP: `.test-env/qa-il17_0at/evidence-layout/` (40개).
+- 최종 제품 소스의 이전 통합 검증 이후 변경 파일은 `assets/admin.css` 하나뿐이며 스마트폰 도구막대 여백의 제품 한정 보정이다.
 - 테스트 수와 실제 개발 항목 수는 별도로 집계한다.
+
+## 배포 검증
+
+- 릴리스: https://github.com/Eoingtilab/eoingti-sms-center/releases/tag/v1.1.0-rc.1
+- 릴리스 커밋: 6977349386e19da8ecce082fdd5f7bb7a773d6f0.
+- 실제 GitHub 자산 재다운로드 SHA-256 일치 확인 (2026-12-13 22:04:59 KST).
+- 릴리스 이후 기록 수정은 문서만 변경한다.
