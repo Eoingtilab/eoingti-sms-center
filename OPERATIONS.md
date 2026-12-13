@@ -1,10 +1,10 @@
-# 어잉티 문자관리 1.1.0 설치·운영 안내
+# 어잉티 문자관리 1.1.1 설치·운영 안내
 
 이 안내는 관리자가 직접 사용하는 NHN Cloud SMS/LMS 문자관리의 실제 동작을 기준으로 작성했습니다. 일반 업무·안내 문자용이며 관리자 권한이 필요합니다.
 
 ## 지금 사용할 사이트
 
-`new.eoingti.com`에는 1.1.0 설치와 NHN 연결을 완료했습니다. 관리자 로그인 후 [문자 작성](https://new.eoingti.com/wp-admin/admin.php?page=eoingti-sms)으로 들어가면 됩니다. 2026-12-13에 소유자가 승인한 시험 번호 1명에게 SMS 1건을 보내고 NHN 전달 완료를 확인했습니다. 해당 설치에서 다시 시험 발송할 필요는 없습니다. 실제 적용 기록은 [DEPLOYMENT.md](DEPLOYMENT.md)에 있습니다.
+`new.eoingti.com`에는 1.1.1 설치와 NHN 연결을 완료했습니다. 관리자 로그인 후 [문자 작성](https://new.eoingti.com/wp-admin/admin.php?page=eoingti-sms)으로 들어가면 됩니다. 2026-12-13에 소유자가 승인한 시험 번호 1명에게 SMS 1건을 보내고 NHN 전달 완료를 확인했습니다. 해당 설치에서 다시 시험 발송할 필요는 없습니다. 실제 적용 기록은 [DEPLOYMENT.md](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/DEPLOYMENT.md)에 있습니다.
 
 - [문자 작성](https://new.eoingti.com/wp-admin/admin.php?page=eoingti-sms)
 - [주소록](https://new.eoingti.com/wp-admin/admin.php?page=eoingti-sms-contacts)
@@ -101,9 +101,9 @@ API 키와 발송 자료는 플러그인의 암호화 저장을 사용합니다.
 
 ## 설치 파일과 근거
 
-- [1.1.0 릴리스](https://github.com/Eoingtilab/eoingti-sms-center/releases/tag/v1.1.0)
+- [1.1.1 릴리스](https://github.com/Eoingtilab/eoingti-sms-center/releases/tag/v1.1.1)
 - [설치 ZIP SHA-256 파일](https://github.com/Eoingtilab/eoingti-sms-center/releases/download/v1.1.1/eoingti-sms-center-1.1.1.zip.sha256)
-- [실제 검증 기록](QA_REPORT.md), [운영 설치 기록](DEPLOYMENT.md), [업무계획과 완료 체크](WORK_PLAN.md)
-- [라이선스 전문](LICENSE.txt), [공통킷 출처·고지](eoingti-sms-center/LICENSE-NALAPPS.txt)
+- [실제 검증 기록](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/QA_REPORT.md), [운영 설치 기록](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/DEPLOYMENT.md), [업무계획과 완료 체크](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/WORK_PLAN.md)
+- [라이선스 전문](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/LICENSE.txt), [공통킷 출처·고지](https://github.com/Eoingtilab/eoingti-sms-center/blob/main/eoingti-sms-center/LICENSE-NALAPPS.txt)
 
-이 안내의 동작 기준은 1.1.0의 관리자 처리·화면, 수신자 파일 처리 및 저장·정리 소스입니다. 제품 소스와 설치 파일은 최종 통합검증 이후 바꾸지 않았습니다.
+이 안내의 기능 동작은 1.1.0에서 통합검증한 관리자 처리, 수신자 파일 처리 및 저장·정리 소스를 기준으로 합니다. 1.1.1은 문자관리 컨테이너의 Pretendard 글꼴 상속과 버전 표시만 보정하며 전송·데이터 처리 기능은 유지합니다. 1.1.0의 태그와 설치 ZIP은 보존합니다.
