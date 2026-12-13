@@ -58,6 +58,7 @@ final class Admin
                 case 'import_commit': $this->importContacts(); break;
                 case 'preview': $this->prepare(false); break;
                 case 'dispatch': $this->dispatch(); break;
+                case 'cancel_preview': $this->cancelPreview(); break;
                 case 'refresh': $this->refresh(); break;
                 default: wp_die('요청한 작업을 찾을 수 없습니다.', '', ['response' => 404]);
             }
@@ -178,8 +179,12 @@ final class Admin
             if ($old['phone'] !== $data['phone'] && (int) $old['opted_out'] === 1) {
                 throw new \InvalidArgumentException('수신거부 번호를 유지하려면 새 번호를 별도 주소로 추가해 주세요.');
             }
+            if ((int) $old['opted_out'] === 1 && $data['opted_out'] === 0
+                && $this->read($_POST, 'confirm_opt_in', 1) !== '1') {
+                throw new \InvalidArgumentException('수신거부를 해제하려면 수신자의 재동의를 확인해 주세요.');
+            }
             $ok = $wpdb->update($table, $data, ['id' => $id, 'phone' => $old['phone'],
-                'opted_out' => (int) $old['opted_out']]);
+                'name' => $old['name'], 'group_name' => $old['group_name'], 'opted_out' => (int) $old['opted_out']]);
         } else {
             $ok = $wpdb->insert($table, $data);
         }
@@ -243,6 +248,7 @@ final class Admin
         global $wpdb;
         $mode = $this->read($_POST, 'mode', 12);
         $duplicates = 0;
+        $groupExcluded = 0;
         if ($mode === 'file') {
             $parsed = $this->uploaded();
             $raw = array_column($parsed['recipients'], 'phone');
@@ -253,6 +259,11 @@ final class Admin
             $raw = $wpdb->get_col($wpdb->prepare(
                 'SELECT phone FROM '.table('contacts').' WHERE group_name=%s AND opted_out=0 ORDER BY id LIMIT 501', $group
             ));
+            if ($wpdb->last_error !== '') throw new \RuntimeException('recipient lookup');
+            $groupExcluded = (int) $wpdb->get_var($wpdb->prepare(
+                'SELECT COUNT(*) FROM '.table('contacts').' WHERE group_name=%s AND opted_out=1', $group
+            ));
+            if ($wpdb->last_error !== '') throw new \RuntimeException('recipient exclusion lookup');
         } elseif ($mode === 'selected') {
             $values = $_POST['contacts'] ?? null;
             if (!is_array($values) || !$values || count($values) > 500) {
@@ -291,7 +302,7 @@ final class Admin
         $blocked = blocked_phones(array_values($phones));
         $phones = array_values(array_diff($phones, $blocked));
         if (!$phones) throw new \InvalidArgumentException('수신거부 번호를 제외하면 발송 대상이 없습니다.');
-        return ['phones' => $phones, 'excluded' => count($blocked), 'duplicates' => $duplicates];
+        return ['phones' => $phones, 'excluded' => count($blocked) + $groupExcluded, 'duplicates' => $duplicates];
     }
 
     private function prepare(bool $import): void
@@ -346,6 +357,19 @@ final class Admin
         $preview = $this->preview($kind, $this->read($_POST, 'token', 64));
         if (!$preview) throw new \InvalidArgumentException('미리보기가 만료되었거나 이미 처리되었습니다. 다시 작성해 주세요.');
         return $preview;
+    }
+
+    private function cancelPreview(): void
+    {
+        global $wpdb;
+        $kind = $this->read($_POST, 'kind', 6);
+        if (!in_array($kind, ['send','import'], true)) throw new \InvalidArgumentException('미리보기 종류를 확인해 주세요.');
+        $preview = $this->requirePreview($kind);
+        if ($wpdb->delete(table('jobs'), ['id' => $preview['row']['id'], 'actor' => get_current_user_id(),
+            'kind' => $kind, 'state' => 'preview']) !== 1) {
+            throw new \InvalidArgumentException('이미 처리되었거나 변경된 미리보기입니다.');
+        }
+        $this->redirect($kind === 'send' ? 'send' : 'contacts', ['notice' => 'cancelled']);
     }
 
     private function claim(array $row): void
@@ -440,8 +464,9 @@ final class Admin
         $index = (int) $rawIndex;
         $row = $this->historyRow($id);
         $results = $row ? json_decode($row['results'] ?? '', true) : null;
-        $entry = $results[$index] ?? null;
-        if (!$entry || empty($entry['provider_id'])) throw new \InvalidArgumentException('NHN 결과를 조회할 수 없는 발송입니다.');
+        $entry = is_array($results) ? ($results[$index] ?? null) : null;
+        if (!is_array($entry) || empty($entry['provider_id']) || !isset($entry['state'])) throw new \InvalidArgumentException('NHN 결과를 조회할 수 없는 발송입니다.');
+        if (in_array($entry['state'], ['delivered','failed'], true)) $this->redirect('history', ['job' => $id]);
         $data = Vault::open($row['payload'], 'send:'.$row['token']);
         $prefs = settings();
         $client = provider($prefs, credentials($prefs));
@@ -452,7 +477,6 @@ final class Admin
             'expected_recipient_no' => $data['phones'][$index],
             'request_key' => hash('sha256', $row['token'].':'.$index)]);
         if (!$result) $this->redirect('history', ['job' => $id, 'notice' => 'unavailable']);
-        if (in_array($entry['state'], ['delivered','failed'], true)) $this->redirect('history', ['job' => $id]);
         $results[$index] = $result + ['provider_id' => $entry['provider_id']];
         $saved = $wpdb->update(table('jobs'), ['results' => wp_json_encode($results), 'updated' => gmdate('Y-m-d H:i:s')],
             ['id' => $id, 'results' => $row['results']]);

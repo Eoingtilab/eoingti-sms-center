@@ -80,6 +80,7 @@ final class Vault
 
     public static function seal(array $payload, string $purpose): string
     {
+        if (!function_exists('openssl_encrypt')) throw new \RuntimeException('OpenSSL extension unavailable');
         $iv = random_bytes(12);
         $json = wp_json_encode($payload);
         $cipher = $json === false ? false : openssl_encrypt(
@@ -91,6 +92,7 @@ final class Vault
 
     public static function open(string $sealed, string $purpose): ?array
     {
+        if (!function_exists('openssl_decrypt')) return null;
         $bytes = base64_decode($sealed, true);
         if ($bytes === false || strlen($bytes) <= 28) return null;
         $json = openssl_decrypt(substr($bytes, 28), 'aes-256-gcm', self::key(), OPENSSL_RAW_DATA,
@@ -103,15 +105,36 @@ final class Vault
 function settings(): array
 {
     $saved = get_option(OPTION, []);
-    return (is_array($saved) ? $saved : []) + [
-        'secret' => '', 'sender' => '', 'numbers' => [],
+    $saved = is_array($saved) ? $saved : [];
+    $settings = [
+        'secret' => is_string($saved['secret'] ?? null) ? $saved['secret'] : '',
+        'sender' => is_string($saved['sender'] ?? null) ? $saved['sender'] : '',
+        'numbers' => [],
         'enabled' => false, 'sms_cost' => '', 'lms_cost' => '',
     ];
+    foreach (is_array($saved['numbers'] ?? null) ? $saved['numbers'] : [] as $number) {
+        if (is_string($number) && preg_match('/^[0-9]{8,13}$/D', $number)) $settings['numbers'][] = $number;
+    }
+    $settings['numbers'] = array_values(array_unique($settings['numbers']));
+    foreach (['sms_cost', 'lms_cost'] as $field) {
+        $price = $saved[$field] ?? null;
+        if (is_string($price) && preg_match('/^\d{1,6}(?:\.\d{1,3})?$/D', $price)) $settings[$field] = $price;
+    }
+    $settings['enabled'] = ($saved['enabled'] ?? false) === true
+        && in_array($settings['sender'], $settings['numbers'], true)
+        && provider($settings, credentials($settings))->ready();
+    return $settings;
 }
 
 function credentials(array $settings): array
 {
-    return Vault::open($settings['secret'], 'settings') ?? [];
+    $keys = Vault::open($settings['secret'], 'settings') ?? [];
+    $out = [];
+    foreach (['app_key','secret_key'] as $field) {
+        if (!is_string($keys[$field] ?? null) || !preg_match('/^[a-zA-Z0-9_-]{1,256}$/D', $keys[$field])) return [];
+        $out[$field] = $keys[$field];
+    }
+    return $out;
 }
 
 function provider(array $settings, array $keys, ?callable $guard = null): NhnProvider

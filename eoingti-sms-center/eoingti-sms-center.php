@@ -2,7 +2,7 @@
 /**
  * Plugin Name: 어잉티 문자관리
  * Description: NHN Cloud SMS·LMS, 주소록, 명단 가져오기 및 발송 결과 관리.
- * Version: 1.0.0
+ * Version: 1.1.0-rc.1
  * Author: EOINGTI Lab (어잉티연구소)
  * Author URI: https://eoingti.com/
  * Plugin URI: https://github.com/Eoingtilab/eoingti-sms-center
@@ -16,7 +16,7 @@ namespace Eoingti\SmsCenter;
 
 defined('ABSPATH') || exit;
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0-rc.1';
 const OPTION = 'eoingti_sms_settings';
 const MAINTENANCE = 'eoingti_sms_maintenance';
 

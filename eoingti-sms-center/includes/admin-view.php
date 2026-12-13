@@ -15,6 +15,7 @@ $messages = [
     'contact' => '주소를 저장했습니다.', 'deleted' => '주소를 삭제했습니다.',
     'import' => sprintf('가져오기 완료 · 새 주소 %d개 · 기존 주소 %d개 유지',
         absint($this->read($_GET, 'added', 5)), absint($this->read($_GET, 'skipped', 5))),
+    'cancelled' => '미리보기를 취소했습니다. 실제 발송하거나 주소를 저장하지 않았습니다.',
     'refreshed' => 'NHN 결과를 저장했습니다.', 'unavailable' => 'NHN에서 새 결과를 확인하지 못했습니다.',
     'refresh_again' => '다른 조회가 먼저 반영되었습니다. 현재 결과를 확인해 주세요.',
 ];
@@ -27,6 +28,15 @@ $help = [
 $escape = static fn ($value) => esc_html((string) $value);
 $mask = static fn ($phone) => substr($phone, 0, 3).'-****-'.substr($phone, -4);
 $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패', 'unknown'=>'결과 미확인'];
+$summarize = static function ($results, $total = 0) use ($states): array {
+    $counts = array_fill_keys(array_keys($states), 0);
+    foreach (is_array($results) ? $results : [] as $result) {
+        $key = is_array($result) && is_string($result['state'] ?? null) ? $result['state'] : 'unknown';
+        $counts[isset($counts[$key]) ? $key : 'unknown']++;
+    }
+    $counts['unknown'] += max(0, $total - array_sum($counts));
+    return $counts;
+};
 ?>
 <div class="wrap esms nalapps-has-global-header">
     <details class="esms-help"><summary>이 화면 사용법</summary><p><?= $escape($help[$tab]) ?></p></details>
@@ -43,7 +53,10 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
         <form class="nalapps-panel esms-card esms-settings" action="<?= esc_url($post) ?>" method="post">
             <?php $this->form('settings'); ?>
             <div class="nalapps-panel-heading"><h2>연결 설정</h2></div>
-            <p><span class="esms-status"><?= $prefs['enabled'] ? '실제 발송 켜짐' : '실제 발송 꺼짐' ?></span></p>
+            <p><span class="esms-status <?= $prefs['enabled'] ? 'is-on' : 'is-off' ?>"><?= $prefs['enabled'] ? '실제 발송 켜짐' : '실제 발송 꺼짐' ?></span></p>
+            <?php if ($prefs['secret'] !== '' && !$registered): ?>
+                <div class="nalapps-notice is-danger" role="alert">저장된 연결 키를 읽을 수 없습니다. 발송은 차단되며 App Key와 Secret Key를 다시 등록해야 합니다.</div>
+            <?php endif; ?>
             <?php foreach (['app_key'=>'App Key', 'secret_key'=>'Secret Key'] as $name => $label): ?>
                 <label class="esms-field"><?= $escape($label) ?>
                     <input type="password" name="<?= esc_attr($name) ?>" maxlength="256" autocomplete="new-password"
@@ -72,14 +85,43 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                 <?php if ($prefs['enabled']): ?><button class="button" name="disable_now" value="1" formnovalidate>즉시 발송 끄기</button><?php endif; ?>
             </div>
         </form>
+        <section class="nalapps-panel esms-card esms-settings">
+            <div class="nalapps-panel-heading"><h2>사용 환경</h2></div>
+            <dl class="esms-system">
+                <dt>플러그인 버전</dt><dd><?= $escape(VERSION) ?></dd>
+                <dt>문자 인코딩</dt><dd><?= function_exists('iconv') ? '사용 가능' : 'iconv 필요' ?></dd>
+                <dt>암호화</dt><dd><?= function_exists('openssl_encrypt') && in_array('aes-256-gcm', openssl_get_cipher_methods(), true) ? '사용 가능' : 'OpenSSL 필요' ?></dd>
+                <dt>엑셀 가져오기</dt><dd><?= class_exists('\ZipArchive') && function_exists('simplexml_load_string') ? '사용 가능' : 'CSV만 사용 가능' ?></dd>
+                <dt>등록 발신번호</dt><dd><?= count($prefs['numbers']) ?>개</dd>
+                <dt>실제 발송</dt><dd><?= $prefs['enabled'] ? '켜짐' : '꺼짐' ?></dd>
+            </dl>
+            <p class="nalapps-help">암호화된 기록을 복구하려면 DB와 기존 WordPress 인증 키·salt를 함께 보존해 주세요.</p>
+        </section>
     <?php elseif ($tab === 'send'):
         $selected = isset($_GET['select']) && is_string($_GET['select'])
             ? array_filter(explode(',', $this->read($_GET, 'select', 1500)), 'ctype_digit') : [];
         $selected = array_slice(array_values(array_unique(array_map('absint', $selected))), 0, 60);
         $groups = $wpdb->get_col("SELECT DISTINCT group_name FROM ".table('contacts')." WHERE group_name<>'' AND opted_out=0 ORDER BY group_name LIMIT 500");
         $draft = $preview['data'] ?? [];
+        $reuse = absint($this->read($_GET, 'reuse', 20));
+        $reuseUnavailable = false;
+        if (!$preview && $reuse) {
+            $source = $this->historyRow($reuse);
+            $past = $source ? Vault::open($source['payload'], 'send:'.$source['token']) : null;
+            if ($past && isset($past['body'], $past['title'], $past['type'])) {
+                $draft = array_intersect_key($past, array_flip(['body','title','type']));
+                $selected = [];
+            } else $reuseUnavailable = true;
+        }
         $formId = 'esms-compose';
     ?>
+        <div class="nalapps-kpi-grid esms-kpis">
+            <div class="nalapps-kpi-card"><span class="nalapps-kpi-label">발송 상태</span><strong class="nalapps-kpi-value"><?= $prefs['enabled'] ? '사용 중' : '미리보기' ?></strong><p>발송은 최종 확인 후에만 진행합니다.</p></div>
+            <div class="nalapps-kpi-card"><span class="nalapps-kpi-label">선택 발신번호</span><strong class="nalapps-kpi-value"><?= $escape($prefs['sender'] ?: '미설정') ?></strong><p>NHN 등록 번호만 사용합니다.</p></div>
+            <div class="nalapps-kpi-card"><span class="nalapps-kpi-label">예상 단가</span><strong class="nalapps-kpi-value esms-rates"><?= $escape($prefs['sms_cost'] === '' ? 'SMS —' : 'SMS '.$prefs['sms_cost'].'원') ?></strong><p><?= $escape($prefs['lms_cost'] === '' ? 'LMS 단가 미설정' : 'LMS '.$prefs['lms_cost'].'원') ?></p></div>
+        </div>
+        <?php if ($reuseUnavailable): ?><div class="nalapps-notice is-warning" role="alert">이전 문자 내용을 불러올 수 없습니다.</div>
+        <?php elseif ($reuse && !$preview): ?><div class="nalapps-notice">이전 문자 내용만 불러왔습니다. 받는 사람은 새로 선택해 주세요.</div><?php endif; ?>
         <?php if (!$prefs['enabled']): ?>
             <div class="notice notice-warning inline"><p>현재 미리보기만 사용할 수 있습니다. <a href="<?= esc_url($this->url('settings')) ?>">NHN 연결 설정</a></p></div>
         <?php endif; ?>
@@ -103,6 +145,11 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                     <label><input type="checkbox" name="confirm" value="1" required <?= $prefs['enabled'] ? '' : 'disabled' ?>> 발송 대상과 문구를 확인했습니다.</label>
                     <button class="button button-primary" <?= $prefs['enabled'] ? '' : 'disabled' ?>>문자 보내기</button>
                     <a class="button" href="#esms-compose">아래에서 내용 수정</a>
+                </form>
+                <form action="<?= esc_url($post) ?>" method="post" class="esms-cancel">
+                    <?php $this->form('cancel_preview'); ?>
+                    <input type="hidden" name="kind" value="send"><input type="hidden" name="token" value="<?= esc_attr($token) ?>">
+                    <button class="button">미리보기 취소</button>
                 </form>
             </section>
         <?php endif; ?>
@@ -144,7 +191,8 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                         <option value="lms" <?php selected($draft['type'] ?? '', 'lms'); ?>>LMS · 2,000바이트</option>
                     </select></label>
                     <label class="esms-field">제목 <small>LMS일 때 필요</small>
-                        <input name="title" maxlength="40" value="<?= esc_attr($draft['title'] ?? '') ?>">
+                        <input type="text" name="title" maxlength="40" data-message-title aria-describedby="esms-title-count" value="<?= esc_attr($draft['title'] ?? '') ?>">
+                        <small id="esms-title-count" data-title-count>장문 제목은 40바이트 이내입니다.</small>
                     </label>
                     <label class="esms-field">본문
                         <textarea name="body" rows="8" maxlength="2000" required data-message-body><?= esc_textarea($draft['body'] ?? '') ?></textarea>
@@ -154,6 +202,7 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                     <div class="esms-preview"><span class="nalapps-section-kicker">MESSAGE PREVIEW</span><div class="esms-message" data-message-preview>작성한 내용이 표시됩니다.</div></div>
                 </section>
             </div>
+            <p class="nalapps-help">안내·업무용 일반 문자만 지원합니다. 광고 문자 전용 발송·080 수신거부 연동은 이 버전의 지원 범위가 아닙니다.</p>
             <div class="nalapps-inline-actions esms-actions"><button class="button button-primary">발송 미리보기</button></div>
         </form>
     <?php elseif ($tab === 'contacts'):
@@ -179,7 +228,12 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                 <form action="<?= esc_url($post) ?>" method="post">
                     <?php $this->form('import_commit'); ?>
                     <input type="hidden" name="token" value="<?= esc_attr($token) ?>">
-                    <div class="nalapps-inline-actions esms-actions"><button class="button button-primary">새 주소 저장</button><a class="button" href="<?= esc_url($this->url('contacts')) ?>">취소</a></div>
+                    <div class="nalapps-inline-actions esms-actions"><button class="button button-primary">새 주소 저장</button></div>
+                </form>
+                <form action="<?= esc_url($post) ?>" method="post" class="esms-cancel">
+                    <?php $this->form('cancel_preview'); ?>
+                    <input type="hidden" name="kind" value="import"><input type="hidden" name="token" value="<?= esc_attr($token) ?>">
+                    <button class="button">가져오기 취소</button>
                 </form>
             </section>
         <?php endif; ?>
@@ -188,11 +242,15 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                 <div class="nalapps-panel-heading"><h2><?= $item['id'] ? '주소 수정' : '주소 추가' ?></h2></div>
                 <?php $this->form('contact'); ?>
                 <input type="hidden" name="id" value="<?= esc_attr($item['id']) ?>">
-                <label class="esms-field">이름 <input name="name" required maxlength="50" value="<?= esc_attr($item['name']) ?>"></label>
+                <label class="esms-field">이름 <input type="text" name="name" required maxlength="50" value="<?= esc_attr($item['name']) ?>"></label>
                 <label class="esms-field">휴대폰 <input name="phone" type="tel" required maxlength="24" value="<?= esc_attr($item['phone']) ?>"></label>
-                <label class="esms-field">그룹 <input name="group_name" maxlength="50" value="<?= esc_attr($item['group_name']) ?>" list="esms-groups"></label>
+                <label class="esms-field">그룹 <input type="text" name="group_name" maxlength="50" value="<?= esc_attr($item['group_name']) ?>" list="esms-groups"></label>
                 <datalist id="esms-groups"><?php foreach ($groups as $name): ?><option value="<?= esc_attr($name) ?>"><?php endforeach; ?></datalist>
                 <label><input type="checkbox" name="opted_out" value="1" <?php checked($item['opted_out'], 1); ?>> 수신거부</label>
+                <?php if ((int) $item['opted_out'] === 1): ?>
+                    <p class="nalapps-help">수신거부를 해제할 때만 아래 재동의 확인을 선택해 주세요.</p>
+                    <label><input type="checkbox" name="confirm_opt_in" value="1"> 수신자의 재동의를 확인했습니다.</label>
+                <?php endif; ?>
                 <div class="nalapps-inline-actions esms-actions"><button class="button button-primary">주소 저장</button>
                 <?php if ($item['id']): ?><a class="button" href="<?= esc_url($endpoint) ?>">취소</a><?php endif; ?></div>
             </form>
@@ -253,19 +311,28 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
         $page = max(1, min(1000000, absint($this->read($_GET, 'paged', 7))));
         if ($row):
             $data = Vault::open($row['payload'], 'send:'.$row['token']);
-            $results = json_decode($row['results'] ?? '', true) ?: [];
+            $decoded = json_decode($row['results'] ?? '', true);
+            $results = is_array($decoded) ? $decoded : [];
         ?>
             <section class="nalapps-panel esms-card">
                 <p><a href="<?= esc_url($this->url('history')) ?>">← 발송 목록</a></p>
                 <div class="nalapps-panel-heading"><h2>발송 #<?= $id ?></h2></div>
                 <?php if ($data): ?>
+                    <p class="esms-history-meta"><?= $escape(get_date_from_gmt($row['created'], 'Y-m-d H:i:s')) ?> · <?= $escape(strtoupper($data['type'])) ?> · <?= $escape(count($data['phones'])) ?>명 · <?= $escape($data['bytes']) ?>바이트</p>
+                    <div class="nalapps-inline-actions esms-actions"><a class="button" href="<?= esc_url($this->url('send', ['reuse'=>$id])) ?>">내용만 다시 작성</a></div>
+                    <div class="esms-result-grid">
+                    <?php foreach ($summarize($results, count($data['phones'])) as $key => $count): ?>
+                        <div class="nalapps-kpi-card"><span class="nalapps-kpi-label"><?= $escape($states[$key]) ?></span><strong class="nalapps-kpi-value"><?= $count ?></strong></div>
+                    <?php endforeach; ?></div>
+                    <?php if ($data['type'] === 'lms'): ?><p><strong><?= $escape($data['title']) ?></strong></p><?php endif; ?>
                     <?php if ($row['state'] === 'processing'): ?><p>처리 중이거나 응답을 기록하지 못했습니다. 시간이 지나도 유지되면 NHN 콘솔의 발송 내역을 확인해 주세요.</p><?php endif; ?>
                     <div class="esms-message"><?= $escape($data['body']) ?></div>
                     <div class="esms-table"><table class="wp-list-table widefat striped">
                         <thead><tr><th scope="col">수신자</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead>
-                        <tbody><?php foreach ($data['phones'] as $i => $phone): $result = $results[$i] ?? ['state'=>'unknown']; ?>
-                            <tr><td><?= $escape($mask($phone)) ?></td><td><?= $escape($states[$result['state']] ?? '결과 미확인') ?></td>
-                                <td><?php if (!empty($result['provider_id']) && in_array($result['state'], ['accepted','unknown'], true)): ?>
+                        <tbody><?php foreach ($data['phones'] as $i => $phone): $result = is_array($results[$i] ?? null) ? $results[$i] : ['state'=>'unknown']; ?>
+                            <tr><td><?= $escape($mask($phone)) ?></td><td><span class="esms-result <?= esc_attr(is_string($result['state'] ?? null) && isset($states[$result['state']]) ? $result['state'] : 'unknown') ?>"><?= $escape($states[$result['state'] ?? 'unknown'] ?? '결과 미확인') ?></span>
+                                <?php if (is_string($result['code'] ?? null) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $result['code'])): ?><details><summary>진단 코드</summary><code><?= $escape($result['code']) ?></code></details><?php endif; ?></td>
+                                <td><?php if (!empty($result['provider_id']) && in_array($result['state'] ?? null, ['accepted','unknown'], true)): ?>
                                     <form action="<?= esc_url($post) ?>" method="post"><?php $this->form('refresh'); ?>
                                         <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="recipient" value="<?= (int)$i ?>">
                                         <button class="button">결과 확인</button>
@@ -287,7 +354,7 @@ $states = ['accepted'=>'접수', 'delivered'=>'전달 완료', 'failed'=>'실패
                     <tbody>
                     <?php if (!$rows): ?><tr><td colspan="3">표시할 발송 내역이 없습니다.</td></tr><?php endif; ?>
                     <?php foreach (array_slice($rows ?: [], 0, 30) as $job):
-                        $summary = array_count_values(array_column(json_decode($job['results'] ?? '', true) ?: [], 'state'));
+                        $summary = $summarize(json_decode($job['results'] ?? '', true));
                         $labels = [];
                         foreach ($states as $key => $label) if (!empty($summary[$key])) $labels[] = $label.' '.$summary[$key].'건';
                     ?>

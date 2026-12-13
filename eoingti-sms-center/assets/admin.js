@@ -15,16 +15,24 @@
         const count = root.querySelector('[data-byte-count]');
         const preview = root.querySelector('[data-message-preview]');
         const updateBody = () => {
-            let bytes = 0;
-            for (const char of body.value.trim()) bytes += char.codePointAt(0) < 128 ? 1 : 2;
+            const estimate = value => Array.from(value.trim()).reduce((sum, char) => sum + (char.codePointAt(0) < 128 ? 1 : 2), 0);
+            const bytes = estimate(body.value);
             const format = type.value === 'auto' ? (bytes > 90 ? 'lms' : 'sms') : type.value;
             const limit = format === 'lms' ? 2000 : 90;
             count.textContent = '예상 ' + bytes + ' / ' + limit + '바이트 · ' + format.toUpperCase() + (bytes > limit ? ' · 제한 초과 예상' : '');
             count.classList.toggle('is-over', bytes > limit);
+            const title = root.querySelector('[data-message-title]');
+            const titleCount = root.querySelector('[data-title-count]');
+            if (title && titleCount) {
+                const n = estimate(title.value);
+                title.required = format === 'lms';
+                titleCount.textContent = '예상 ' + n + ' / 40바이트' + (n > 40 ? ' · 제한 초과 예상' : '') + (format === 'lms' ? ' · 필수' : ' · 장문일 때 사용');
+                titleCount.classList.toggle('is-over', n > 40);
+            }
             preview.textContent = body.value || '작성한 내용이 표시됩니다.';
         };
         body.addEventListener('input', updateBody);
-        const title = root.querySelector('[name=title]');
+        const title = root.querySelector('[data-message-title]');
         if (title) title.addEventListener('input', updateBody);
         type.addEventListener('change', updateBody);
         updateBody();
