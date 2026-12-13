@@ -98,3 +98,12 @@
 운영 재확인에서는 1.1.1 버전 표시, 문자관리 헤더·본문의 Pretendard Variable 계산 스타일, dashicons 유지 및 실제 Pretendard woff2 자산 7개를 확인했다. 기존 발송 #1은 전달 완료 1 / 실패 0 / 미확인 0을 유지했다. 새 시험 문자를 보내지 않았다.
 
 처음 시작한 1.1.1 layout 실행 `.test-env/qa-r0s1zcxl`은 ROOM-PC 연결 중단 전 WordPress 코어 준비 단계에서 중단됐다. 재연결 후 해당 프로세스·완료 시각·브라우저 결과·증거 폴더가 없음을 확인했다. 이를 통과로 처리하지 않았다. 동결 ZIP을 변경하지 않고 미완료인 layout 범위만 1회 재개했으며, 전체 기능 통합 검증은 반복하지 않았다. 원래 중단된 실행 폴더를 증거로 보존한다.
+
+### 1.1.1 표시 보정 최종 결과
+
+- 실행: 2026-12-13 23:26:01~23:27:57 KST, ROOM-PC. WordPress 7.2 / PHP 8.4.24 / MariaDB 11.4.10, loopback 및 NHN 모의 응답.
+- 동결 설치 ZIP SHA-256: `6d786ea2fbaa4bebc1be132bbcd8fb950264b3f65ed475f023e95eaa9ae0e69a`, 45,663 bytes / 17개 파일. 재빌드·제품 수정 없음.
+- `INTEGRATION_PASS layout`, exit 0. 브라우저 표시 검사 52개 통과, 플러그인 PHP 경고 0개.
+- 네 화면의 Pretendard 상속 충돌 회귀, 기존 body의 Segoe UI 유지, dashicons 유지, PC/모바일 폭·상단 도구막대 겹침·화면 한정 스타일 적용을 확인.
+- 완료 요약: `tests/results/1.1.1-layout.json`. 원본은 `.test-env/qa-3ozs4ur1/integration-summary.json`, 화면 근거는 해당 `evidence-layout/`에 보관.
+- 이 검사는 1.1.1 표시 변경에 한정한다. 1.1.0 전체 기능 검증 결과 및 승인된 운영 SMS 1건 결과를 그대로 사용한다.
