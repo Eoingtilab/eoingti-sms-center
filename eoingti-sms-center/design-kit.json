@@ -1,0 +1,11 @@
+{
+  "source": "https://github.com/Eoingtilab/nalapps-wordpress-plugin-standard",
+  "tag": "v4.7.0",
+  "commit": "0e8a6c268529515d295d1f323a099601d2c9338c",
+  "files": {
+    "assets/css/nalapps-admin-ui.css": "7d8064cd62af4f0303c92c0cbe135b57ed7e06a671f3765d5830e5a79a0786ee",
+    "assets/css/nalapps-admin-typography.css": "9ecc41a4a7c5f50efbb7ff850815e9ca2c528829533ba9e070696c91e06537f4",
+    "assets/js/nalapps-admin-ui.js": "88fca850fd0d1e24439824c726e6ceaa4005d0444e4fdbc7af82be75feee24c1"
+  },
+  "adapter": "Product-specific adaptation of wordpress/class-nalapps-admin-ui-adapter.php"
+}

@@ -1,26 +1,27 @@
-.esms{--esms-line:#dce2ea;--esms-text:#172938;--esms-muted:#465a6b;max-width:1120px;color:var(--esms-text)}
-.esms h1{font-size:28px;font-weight:650;line-height:1.35;padding-bottom:12px}
-.esms h2,.esms h3{margin:0;line-height:1.4}.esms h2{font-size:22px}.esms h3{font-size:17px;margin-bottom:14px}
-.esms p,.esms label,.esms summary{font-size:14px;line-height:1.55}
-.esms .description,.esms small{color:var(--esms-muted)}
-.esms .nav-tab-wrapper,.esms-heading,.esms-actions,.esms-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.esms-heading{justify-content:space-between;margin:20px 0}
-.esms-heading details{max-width:700px}.esms summary{cursor:pointer;color:#135e96}
-.esms summary:hover{text-decoration:underline}
-.esms .nav-tab{margin-left:0}
-.esms-card{min-width:0;margin:14px 0;padding:20px;border:1px solid var(--esms-line);border-radius:10px;background:#fff;box-sizing:border-box}
-.esms-settings{max-width:680px}
-.esms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.esms-grid>.esms-card{margin-block:8px}
-.esms-field{display:grid;gap:5px;margin:10px 0;font-weight:600}
-.esms-field input:not([type=checkbox]),.esms-field select,.esms textarea{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
-.esms textarea{padding:8px 10px;font-size:14px;resize:vertical}
-.esms-actions,.esms-confirm{margin-block:12px}.esms .button{min-height:34px;line-height:1.4;white-space:normal;padding-block:6px}
+/* Product-only layout. Tokens and common components come from the pinned NalApps kit. */
+body.eoingti-sms-admin-screen .esms{max-width:1440px;color:var(--nalapps-text)}
+.esms .esms-help{margin:0 0 16px;color:var(--nalapps-muted)}
+.esms summary{cursor:pointer;color:var(--nalapps-primary-dark)}
+.esms .esms-card{min-width:0;box-sizing:border-box}
+.esms .esms-settings{max-width:720px}
+.esms .esms-field{display:grid;gap:6px;margin:0 0 15px;font-weight:600}
+.esms .esms-field input:not([type=checkbox]),.esms .esms-field select,.esms textarea{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.esms .esms-field input[type=file]{font-weight:400;white-space:normal}
+.esms textarea{padding:10px 12px;font-size:14px;resize:vertical;line-height:1.65}
+.esms .esms-field small,.esms .description{font-weight:400;color:var(--nalapps-muted)}
+.esms .esms-actions,.esms-confirm{margin-block:12px}
+.esms-confirm{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .esms .notice{margin-left:0}
-.esms-status{display:inline-block;background:#edf3f8;color:#173c56;border-radius:16px;padding:4px 10px;font-weight:600}
-.esms-message{background:#eef5fb;max-width:44ch;margin:12px 0;padding:12px 14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
-.esms-numbers{overflow-wrap:anywhere}
-.esms-table{overflow-x:auto}.esms-table table{min-width:460px}.esms-table td{vertical-align:middle}
-.esms :focus-visible{outline:2px solid #135e96;outline-offset:2px}
+.esms .esms-status{display:inline-block;background:var(--nalapps-primary-soft);color:var(--nalapps-primary-dark);border-radius:999px;padding:5px 10px;font-weight:600}
+.esms .esms-preview{border:1px solid var(--nalapps-line);background:var(--nalapps-bg);border-radius:var(--nalapps-radius);padding:16px}
+.esms .esms-message{background:var(--nalapps-primary-soft);max-width:44ch;margin:8px 0;padding:14px 16px;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.esms .esms-byte-count{font-variant-numeric:tabular-nums;font-weight:600;color:var(--nalapps-primary-dark)}
+.esms .esms-byte-count.is-over{color:var(--nalapps-danger)}
+.esms .esms-numbers{overflow-wrap:anywhere}
+.esms .esms-table{overflow-x:auto}
+.esms .esms-table table{min-width:460px}
+.esms .esms-table td{vertical-align:middle;overflow-wrap:anywhere}
+.esms :focus-visible,.esms-header :focus-visible{outline:2px solid var(--nalapps-primary);outline-offset:3px}
 .esms [hidden]{display:none!important}
-@media(max-width:720px){.esms-grid{grid-template-columns:1fr;gap:0}.esms-card{padding:14px}.esms .nav-tab-wrapper{gap:5px}.esms .nav-tab{margin-top:0}.esms-heading{align-items:flex-start}}
+body.eoingti-sms-admin-screen .esms .button:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:782px){.esms .esms-card{padding:16px}.esms-confirm{align-items:stretch;flex-direction:column}.esms-confirm .button{text-align:center}.esms .esms-table{max-width:100%}}

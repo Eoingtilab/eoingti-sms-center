@@ -10,32 +10,27 @@ final class Admin
     private const SLUG = ['send' => '문자 작성', 'contacts' => '주소록',
         'history' => '발송 내역', 'settings' => 'NHN 연결'];
 
-    public function __construct(private string $pluginFile) {}
+    private NalAppsAdminUi $ui;
+
+    public function __construct(private string $pluginFile)
+    {
+        $this->ui = new NalAppsAdminUi($pluginFile, self::SLUG);
+    }
 
     public function register(): void
     {
         add_action('admin_menu', [$this, 'menu']);
-        add_action('admin_enqueue_scripts', [$this, 'assets']);
+        $this->ui->register();
         add_action('admin_post_eoingti_sms', [$this, 'submit']);
     }
 
     public function menu(): void
     {
-        add_menu_page('어잉티 문자관리', '문자관리', self::CAP, self::PAGE, [$this, 'screen'], 'dashicons-email-alt');
+        $this->ui->addScreen('send', add_menu_page('어잉티 문자관리', '문자관리', self::CAP, self::PAGE, [$this, 'screen'], 'dashicons-email-alt'));
         add_submenu_page(self::PAGE, '문자 작성', '문자 작성', self::CAP, self::PAGE, [$this, 'screen']);
         foreach (array_slice(self::SLUG, 1, null, true) as $tab => $title) {
-            add_submenu_page(self::PAGE, $title, $title, self::CAP, self::PAGE.'-'.$tab, [$this, 'screen']);
+            $this->ui->addScreen($tab, add_submenu_page(self::PAGE, $title, $title, self::CAP, self::PAGE.'-'.$tab, [$this, 'screen']));
         }
-    }
-
-    public function assets(): void
-    {
-        $page = $this->read($_GET, 'page', 60);
-        if ($page !== self::PAGE && !in_array($page, array_map(
-            static fn ($name) => self::PAGE.'-'.$name, array_keys(self::SLUG)
-        ), true)) return;
-        wp_enqueue_style(self::PAGE, plugins_url('assets/admin.css', $this->pluginFile), [], VERSION);
-        wp_enqueue_script(self::PAGE, plugins_url('assets/admin.js', $this->pluginFile), [], VERSION, true);
     }
 
     public function screen(): void
@@ -189,6 +184,13 @@ final class Admin
             $ok = $wpdb->insert($table, $data);
         }
         if ($ok === false) throw new \InvalidArgumentException('주소를 저장할 수 없습니다. 이미 등록된 번호인지 확인해 주세요.');
+        if ($id && $ok === 0) {
+            $current = $this->contact($id);
+            if (!$current || $current['phone'] !== $data['phone'] || $current['name'] !== $data['name']
+                || $current['group_name'] !== $data['group_name'] || (int) $current['opted_out'] !== $data['opted_out']) {
+                throw new \InvalidArgumentException('주소가 다른 요청에서 변경됐습니다. 새로고침 후 수정해 주세요.');
+            }
+        }
         $this->redirect('contacts', ['notice' => 'contact']);
     }
 
@@ -268,12 +270,14 @@ final class Admin
             $raw = $wpdb->get_col($wpdb->prepare(
                 'SELECT phone FROM '.table('contacts')." WHERE id IN ($slots) ORDER BY id", $ids
             ));
+            if ($wpdb->last_error !== '') throw new \RuntimeException('recipient lookup');
             if (count($raw) !== count($ids)) throw new \InvalidArgumentException('주소록이 변경됐습니다. 다시 선택해 주세요.');
         } elseif ($mode === 'direct') {
             $raw = preg_split('/[\r\n,;]+/', $this->read($_POST, 'phones', 16000), -1, PREG_SPLIT_NO_EMPTY);
         } else {
             throw new \InvalidArgumentException('수신자 입력 방법을 선택해 주세요.');
         }
+        if ($wpdb->last_error !== '' && in_array($mode, ['group','selected'], true)) throw new \RuntimeException('recipient lookup');
         if (!$raw || count($raw) > 500) throw new \InvalidArgumentException('수신자는 한 번에 1~500명까지 선택할 수 있습니다.');
         $phones = [];
         $invalid = 0;
@@ -392,6 +396,8 @@ final class Admin
         $prefs = settings();
         $client = provider($prefs, credentials($prefs), function (array $phones) use ($data): bool {
             wp_cache_delete(OPTION, 'options');
+            wp_cache_delete('alloptions', 'options');
+            wp_cache_delete('notoptions', 'options');
             $latest = settings();
             return $latest['enabled'] && $latest[$data['type'].'_cost'] === $data['unit_cost']
                 && hash_equals($data['identity'], provider($latest, credentials($latest))->identity())
@@ -429,7 +435,9 @@ final class Admin
     {
         global $wpdb;
         $id = absint($this->read($_POST, 'id', 20));
-        $index = absint($this->read($_POST, 'recipient', 6));
+        $rawIndex = $this->read($_POST, 'recipient', 6);
+        if ($rawIndex === '' || !ctype_digit($rawIndex)) throw new \InvalidArgumentException('수신자 항목을 확인해 주세요.');
+        $index = (int) $rawIndex;
         $row = $this->historyRow($id);
         $results = $row ? json_decode($row['results'] ?? '', true) : null;
         $entry = $results[$index] ?? null;

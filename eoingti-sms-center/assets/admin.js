@@ -5,6 +5,7 @@
     if (mode) {
         const update = () => root.querySelectorAll('[data-mode]').forEach(panel => {
             panel.hidden = panel.dataset.mode !== mode.value;
+            panel.querySelectorAll('input, select, textarea').forEach(field => { field.disabled = panel.hidden; });
         });
         mode.addEventListener('change', update);
         update();
@@ -17,10 +18,14 @@
             let bytes = 0;
             for (const char of body.value.trim()) bytes += char.codePointAt(0) < 128 ? 1 : 2;
             const format = type.value === 'auto' ? (bytes > 90 ? 'lms' : 'sms') : type.value;
-            count.textContent = '예상 ' + bytes + ' / ' + (format === 'lms' ? 2000 : 90) + '바이트 · ' + format.toUpperCase();
+            const limit = format === 'lms' ? 2000 : 90;
+            count.textContent = '예상 ' + bytes + ' / ' + limit + '바이트 · ' + format.toUpperCase() + (bytes > limit ? ' · 제한 초과 예상' : '');
+            count.classList.toggle('is-over', bytes > limit);
             preview.textContent = body.value || '작성한 내용이 표시됩니다.';
         };
         body.addEventListener('input', updateBody);
+        const title = root.querySelector('[name=title]');
+        if (title) title.addEventListener('input', updateBody);
         type.addEventListener('change', updateBody);
         updateBody();
     }
