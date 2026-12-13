@@ -5,13 +5,15 @@ defined('ABSPATH') || exit;
 global $wpdb;
 
 $post = admin_url('admin-post.php');
-$prefs = settings();
+$settingsSnapshot = $tab === 'settings' ? settings_snapshot() : null;
+$prefs = $settingsSnapshot ? $settingsSnapshot['settings'] : settings();
 $notice = $this->read($_GET, 'notice', 30);
 $token = $this->read($_GET, 'preview', 64);
 $preview = $token !== '' && in_array($tab, ['send','contacts'], true)
     ? $this->preview($tab === 'send' ? 'send' : 'import', $token) : null;
 $messages = [
     'settings' => 'NHN 연결 설정을 저장했습니다.', 'disabled' => '실제 발송을 껐습니다.',
+    'connection_imported' => '기존 NHN 연결을 가져왔습니다. 실제 발송은 꺼져 있습니다. 발신번호와 예상 단가를 확인한 뒤 발송을 켜 주세요.',
     'contact' => '주소를 저장했습니다.', 'deleted' => '주소를 삭제했습니다.',
     'import' => sprintf('가져오기 완료 · 새 주소 %d개 · 기존 주소 %d개 유지',
         absint($this->read($_GET, 'added', 5)), absint($this->read($_GET, 'skipped', 5))),
@@ -50,8 +52,22 @@ $summarize = static function ($results, $total = 0) use ($states): array {
     <?php if ($tab === 'settings'):
         $registered = credentials($prefs);
     ?>
+        <?php if ($prefs['secret'] === '' && ExistingConnection::available()): ?>
+            <section class="nalapps-panel esms-card esms-settings">
+                <div class="nalapps-panel-heading"><h2>이 사이트의 NHN 연결 사용</h2></div>
+                <p>NalApps Notifications에 저장된 문자 연결을 한 번 가져올 수 있습니다. 기존 알림 설정과 발송 상태는 그대로 유지됩니다.</p>
+                <form action="<?= esc_url($post) ?>" method="post">
+                    <?php $this->form('import_connection'); ?>
+                    <input type="hidden" name="settings_revision" value="<?= esc_attr($settingsSnapshot['revision']) ?>">
+                    <label><input type="checkbox" name="confirm_import" value="1" required> 저장된 NHN 문자 연결을 이 문자관리에 가져옵니다.</label>
+                    <p class="nalapps-help">등록 발신번호만 확인하며 실제 문자는 보내지 않습니다. 새 문자관리는 발송이 꺼진 상태로 저장됩니다.</p>
+                    <div class="nalapps-inline-actions esms-actions"><button class="button">기존 NHN 연결 가져오기</button></div>
+                </form>
+            </section>
+        <?php endif; ?>
         <form class="nalapps-panel esms-card esms-settings" action="<?= esc_url($post) ?>" method="post">
             <?php $this->form('settings'); ?>
+            <input type="hidden" name="settings_revision" value="<?= esc_attr($settingsSnapshot['revision']) ?>">
             <div class="nalapps-panel-heading"><h2>연결 설정</h2></div>
             <p><span class="esms-status <?= $prefs['enabled'] ? 'is-on' : 'is-off' ?>"><?= $prefs['enabled'] ? '실제 발송 켜짐' : '실제 발송 꺼짐' ?></span></p>
             <?php if ($prefs['secret'] !== '' && !$registered): ?>
@@ -139,7 +155,8 @@ $summarize = static function ($results, $total = 0) use ($states): array {
                 <details><summary>수신자 목록 (<?= $count ?>명, 일부 번호 가림)</summary>
                     <p class="esms-numbers"><?= $escape(implode(' · ', array_map($mask, $draft['phones']))) ?></p>
                 </details>
-                <form action="<?= esc_url($post) ?>" method="post" class="esms-confirm">
+                <p class="nalapps-notice is-warning" data-preview-stale role="status" aria-live="polite" hidden>작성 내용을 변경했습니다. 새 미리보기를 만든 뒤 발송해 주세요.</p>
+                <form action="<?= esc_url($post) ?>" method="post" class="esms-confirm" data-confirm-preview>
                     <?php $this->form('dispatch'); ?>
                     <input type="hidden" name="token" value="<?= esc_attr($token) ?>">
                     <label><input type="checkbox" name="confirm" value="1" required <?= $prefs['enabled'] ? '' : 'disabled' ?>> 발송 대상과 문구를 확인했습니다.</label>
@@ -329,10 +346,12 @@ $summarize = static function ($results, $total = 0) use ($states): array {
                     <div class="esms-message"><?= $escape($data['body']) ?></div>
                     <div class="esms-table"><table class="wp-list-table widefat striped">
                         <thead><tr><th scope="col">수신자</th><th scope="col">상태</th><th scope="col">관리</th></tr></thead>
-                        <tbody><?php foreach ($data['phones'] as $i => $phone): $result = is_array($results[$i] ?? null) ? $results[$i] : ['state'=>'unknown']; ?>
-                            <tr><td><?= $escape($mask($phone)) ?></td><td><span class="esms-result <?= esc_attr(is_string($result['state'] ?? null) && isset($states[$result['state']]) ? $result['state'] : 'unknown') ?>"><?= $escape($states[$result['state'] ?? 'unknown'] ?? '결과 미확인') ?></span>
+                        <tbody><?php foreach ($data['phones'] as $i => $phone):
+                            $result = is_array($results[$i] ?? null) ? $results[$i] : ['state'=>'unknown'];
+                            $resultState = is_string($result['state'] ?? null) && isset($states[$result['state']]) ? $result['state'] : 'unknown'; ?>
+                            <tr><td><?= $escape($mask($phone)) ?></td><td><span class="esms-result <?= esc_attr($resultState) ?>"><?= $escape($states[$resultState]) ?></span>
                                 <?php if (is_string($result['code'] ?? null) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/D', $result['code'])): ?><details><summary>진단 코드</summary><code><?= $escape($result['code']) ?></code></details><?php endif; ?></td>
-                                <td><?php if (!empty($result['provider_id']) && in_array($result['state'] ?? null, ['accepted','unknown'], true)): ?>
+                                <td><?php if (!empty($result['provider_id']) && in_array($resultState, ['accepted','unknown'], true)): ?>
                                     <form action="<?= esc_url($post) ?>" method="post"><?php $this->form('refresh'); ?>
                                         <input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="recipient" value="<?= (int)$i ?>">
                                         <button class="button">결과 확인</button>

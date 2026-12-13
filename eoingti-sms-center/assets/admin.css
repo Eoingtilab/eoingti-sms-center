@@ -49,3 +49,10 @@ body.eoingti-sms-admin-screen .esms input[type=file]{min-height:40px;max-width:1
 body.eoingti-sms-admin-screen .esms input[type=tel]:focus,
 body.eoingti-sms-admin-screen .esms input[type=search]:focus,
 body.eoingti-sms-admin-screen .esms input[type=file]:focus{border-color:var(--nalapps-primary);box-shadow:0 0 0 1px var(--nalapps-primary)}
+
+/* WordPress places its smartphone toolbar offset on #wpbody, after in_admin_header.
+   Relocate that offset to the container so the common header is not covered. */
+@media screen and (max-width:600px){
+ body.eoingti-sms-admin-screen #wpcontent{padding-top:46px}
+ body.eoingti-sms-admin-screen #wpbody{padding-top:0}
+}

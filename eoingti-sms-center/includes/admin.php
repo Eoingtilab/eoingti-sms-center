@@ -51,6 +51,7 @@ final class Admin
         try {
             switch ($action) {
                 case 'settings': $this->saveSettings(); break;
+                case 'import_connection': $this->importConnection(); break;
                 case 'contact': $this->saveContact(); break;
                 case 'delete': $this->deleteContact(); break;
                 case 'template': $this->downloadTemplate(); break;
@@ -101,12 +102,15 @@ final class Admin
 
     private function saveSettings(): void
     {
-        $saved = settings();
         if ($this->read($_POST, 'disable_now', 1) === '1') {
-            $saved['enabled'] = false;
-            $this->persistSettings($saved);
+            disable_sending();
             $this->redirect('settings', ['notice' => 'disabled']);
         }
+        $snapshot = settings_snapshot();
+        if (!hash_equals($snapshot['revision'], $this->read($_POST, 'settings_revision', 64))) {
+            throw new \InvalidArgumentException('연결 설정이 다른 창이나 관리자에 의해 변경됐습니다. 새로고침 후 다시 저장해 주세요.');
+        }
+        $saved = $snapshot['settings'];
         $keys = credentials($saved);
         $changed = false;
         foreach (['app_key', 'secret_key'] as $name) {
@@ -147,14 +151,41 @@ final class Admin
         $saved['sender'] = $sender;
         $saved['numbers'] = $numbers;
         $saved['enabled'] = $enable;
-        $this->persistSettings($saved);
+        $this->persistSettings($saved, $snapshot);
         $this->redirect('settings', ['notice' => 'settings']);
     }
 
-    private function persistSettings(array $saved): void
+    private function importConnection(): void
     {
-        if (!update_option(OPTION, $saved, false) && get_option(OPTION) !== $saved) {
-            throw new \RuntimeException('settings storage');
+        if ($this->read($_POST, 'confirm_import', 1) !== '1') {
+            throw new \InvalidArgumentException('이 사이트의 기존 NHN 문자 연결을 가져오는 데 동의해 주세요.');
+        }
+        $snapshot = settings_snapshot();
+        if (!hash_equals($snapshot['revision'], $this->read($_POST, 'settings_revision', 64))) {
+            throw new \InvalidArgumentException('연결 설정이 변경됐습니다. 새로고침 후 다시 확인해 주세요.');
+        }
+        $saved = $snapshot['settings'];
+        if ($saved['secret'] !== '') {
+            throw new \InvalidArgumentException('이미 등록된 문자관리 연결은 가져오기로 덮어쓰지 않습니다. 연결 설정에서 직접 변경해 주세요.');
+        }
+        $source = ExistingConnection::read();
+        $keys = ['app_key' => $source['app_key'], 'secret_key' => $source['secret_key']];
+        $response = provider($saved, $keys)->registeredSenders();
+        if (!$response['ok'] || !in_array($source['sender'], $response['numbers'], true)) {
+            throw new \InvalidArgumentException('기존 NHN 연결의 등록 발신번호를 확인하지 못했습니다. 연결 설정을 직접 입력해 주세요.');
+        }
+        $saved['secret'] = Vault::seal($keys, 'settings');
+        $saved['sender'] = $source['sender'];
+        $saved['numbers'] = $response['numbers'];
+        $saved['enabled'] = false;
+        $this->persistSettings($saved, $snapshot);
+        $this->redirect('settings', ['notice' => 'connection_imported']);
+    }
+
+    private function persistSettings(array $saved, array $snapshot): void
+    {
+        if (!save_settings_snapshot($snapshot, $saved)) {
+            throw new \InvalidArgumentException('연결 확인 중 설정이 변경됐습니다. 새로고침 후 다시 저장해 주세요.');
         }
     }
 

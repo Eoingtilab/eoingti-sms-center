@@ -37,6 +37,28 @@
         type.addEventListener('change', updateBody);
         updateBody();
     }
+    const composeForm = root.querySelector('#esms-compose');
+    const confirmForm = root.querySelector('[data-confirm-preview]');
+    const staleNotice = root.querySelector('[data-preview-stale]');
+    if (composeForm && confirmForm && staleNotice) {
+        let stale = false;
+        const invalidatePreview = () => {
+            if (stale) return;
+            stale = true;
+            staleNotice.hidden = false;
+            confirmForm.querySelectorAll('input[name=confirm], button').forEach(control => {
+                control.disabled = true;
+                if (control.type === 'checkbox') control.checked = false;
+            });
+        };
+        composeForm.addEventListener('input', invalidatePreview);
+        composeForm.addEventListener('change', invalidatePreview);
+        confirmForm.addEventListener('submit', event => {
+            if (!stale) return;
+            event.preventDefault();
+            composeForm.scrollIntoView({block:'start'});
+        });
+    }
     const all = root.querySelector('[data-select-all]');
     const compose = root.querySelector('[data-compose-selected]');
     if (!all || !compose) return;

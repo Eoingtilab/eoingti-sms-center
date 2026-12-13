@@ -7,8 +7,11 @@ const zip=process.env.ESMS_QA_ZIP;
 const original=process.env.ESMS_QA_ORIGINAL;
 const mode=process.env.ESMS_QA_MODE;
 const evidence=process.env.ESMS_QA_EVIDENCE;
+assert.match(base,/^http:\/\/127\.0\.0\.1:\d+$/,'QA accepts only its isolated loopback server');
 fs.mkdirSync(evidence,{recursive:true});
+const started=Date.now();
 let count=0;
+function saveSummary(status){fs.writeFileSync(path.join(evidence,'browser-summary.json'),JSON.stringify({schema:1,mode,status,assertions:count,elapsed_seconds:(Date.now()-started)/1000,package:path.basename(zip)},null,2)+'\n');}
 function check(condition,name){assert.ok(condition,name);console.log('PASS '+name);count++}
 const url=(suffix)=>base+suffix;
 async function clickNav(page,locator){
@@ -120,6 +123,12 @@ async function screens(page,rc){
       await page.goto(admin(tab),{waitUntil:'domcontentloaded'});
       const layout=await page.locator('.esms').evaluate(e=>({width:e.getBoundingClientRect().width,scroll:e.scrollWidth}));
       check(layout.scroll<=layout.width+3,'mobile content overflow '+(tab||'send')+' '+JSON.stringify(layout));
+      const headerBounds=await page.evaluate(()=>{
+        const brand=document.querySelector('.nalapps-brand').getBoundingClientRect();
+        const bar=document.querySelector('#wpadminbar').getBoundingClientRect();
+        return {brandTop:brand.top,barBottom:bar.bottom};
+      });
+      check(headerBounds.brandTop>=headerBounds.barBottom-1,'mobile header clear of toolbar '+(tab||'send')+' '+JSON.stringify(headerBounds));
       await page.screenshot({path:path.join(evidence,'mobile-'+(tab||'send')+'.png'),fullPage:true,animations:'disabled'});
     }
     await page.setViewportSize({width:1440,height:1000});
@@ -134,7 +143,10 @@ async function screens(page,rc){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
     await login(page,process.env.ESMS_QA_USER,process.env.ESMS_QA_PASSWORD);
-    if(mode==='upgrade'){
+    if(mode==='layout'){
+      await upload(page,zip);
+      await screens(page,true);
+    }else if(mode==='upgrade'){
       await upload(page,original);
       await settings(page,true);await settings(page,false,true);
       await contact(page,1);await contact(page,2,true);
@@ -153,6 +165,15 @@ async function screens(page,rc){
       await page.goto(admin('settings'));
       check((await page.locator('.esms-status').innerText()).includes('꺼짐'),'fresh install send off');
       await settings(page,true);await settings(page,false,true);
+      const staleSettings=await capture(page,'settings');
+      const other=await context.newPage();
+      await other.goto(admin('settings'),{waitUntil:'domcontentloaded'});
+      await clickNav(other,other.getByRole('button',{name:'즉시 발송 끄기'}));
+      await replay(page,staleSettings);
+      await page.goto(admin('settings'),{waitUntil:'domcontentloaded'});
+      check((await page.locator('.esms-status').innerText()).includes('꺼짐'),'stale settings form cannot undo emergency disable');
+      await other.close();
+      await settings(page,false,true);
       await contact(page,1);await contact(page,2,true);
       await page.goto(admin('contacts'));
       const cf=form(page,'import');
@@ -165,6 +186,18 @@ async function screens(page,rc){
       await clickNav(page,form(page,'import').getByRole('button',{name:'가져오기 미리보기'}));
       await clickNav(page,form(page,'cancel_preview').getByRole('button',{name:'가져오기 취소'}));
       check((await state(page)).contacts===3,'cancel import writes no contacts');
+      await preview(page,'01000000001','미리보기 수정 전');
+      await page.locator('#esms-compose [name=body]').fill('미리보기 수정 후');
+      check(await page.locator('[data-confirm-preview] button').isDisabled(),'editing body disables old dispatch');
+      check(await page.locator('[data-confirm-preview] [name=confirm]').isDisabled(),'editing body disables old confirmation');
+      check(await page.locator('[data-preview-stale]').isVisible(),'changed preview notice visible');
+      await clickNav(page,page.getByRole('button',{name:'발송 미리보기'}));
+      check(await page.locator('[data-confirm-preview] button').isEnabled(),'fresh preview restores dispatch');
+      check((await page.locator('.esms-card').filter({has:page.locator('[data-confirm-preview]')}).innerText()).includes('미리보기 수정 후'),'fresh preview contains edited body');
+      await page.locator('#esms-compose [name=phones]').fill('01000000003');
+      check(await page.locator('[data-confirm-preview] button').isDisabled(),'editing recipients disables old dispatch');
+      await clickNav(page,form(page,'cancel_preview').getByRole('button',{name:'미리보기 취소'}));
+      check((await state(page)).posts===0,'editing and cancelling preview never sends');
       await preview(page,'01000000001\n01000000002\n01000000001','업무 안내 테스트');
       check((await page.locator('.esms').innerText()).includes('중복 1명'),'duplicate count displayed');
       check((await page.locator('.esms').innerText()).includes('수신거부 1명 제외'),'optout count displayed');
@@ -214,7 +247,8 @@ async function screens(page,rc){
       const denied=await lp.goto(admin());check(denied.status()===403,'subscriber admin screen denied');await low.close();
     }
     check(errors.length===0,'no browser page errors: '+errors.join('; '));
+    saveSummary('passed');
     console.log('BROWSER_PASS '+mode+' '+count+' assertions');
-  }catch(e){await page.screenshot({path:path.join(evidence,'failure.png'),fullPage:true}).catch(()=>{});console.error('URL',page.url());console.error((await page.locator('body').innerText().catch(()=>'' )).slice(0,1800));throw e;}
+  }catch(e){saveSummary('failed');await page.screenshot({path:path.join(evidence,'failure.png'),fullPage:true}).catch(()=>{});console.error('URL',page.url());console.error((await page.locator('body').innerText().catch(()=>'' )).slice(0,1800));throw e;}
   finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
