@@ -24,8 +24,12 @@ WordPress 자료는 공식 `https://wordpress.org/wordpress-7.2.zip` 및 공식 
 저장소 루트에서 다음 순서로 실행합니다.
 
 1. `php tests/offline.php`
-2. `python tools/build_release.py` (커밋 기준; 소스 수정 중에는 `--working` 옵션)
+2. `python tools/build_release.py` (커밋 기준 릴리스 ZIP; 같은 버전·내용이 이미 있으면 `UNCHANGED`로 ZIP과 체크섬을 그대로 보존)
 3. `python -u tests/integration.py --mode all`
+
+릴리스 경로에 같은 버전의 다른 내용이 있으면 빌드는 기존 ZIP·체크섬을 보존하고 중단합니다. 릴리스 소스가 바뀌면 플러그인 버전을 올려야 하며 강제 덮어쓰기 옵션은 없습니다.
+
+수정 중인 소스는 `python tools/build_release.py --working`으로 빌드합니다. 이 후보는 `artifacts/candidates/` 안에 버전과 SHA-256 앞 12자리를 포함한 별도 이름으로 생성되므로 기존 릴리스 ZIP에 영향을 주지 않습니다. 후보 검증은 `python -u tests/integration.py --mode all --archive <빌드가 출력한 후보 path>`로 실행합니다. `--archive`를 생략하면 기존 릴리스 경로를 선택하므로 수정 중인 후보를 검증할 때는 출력된 경로를 지정해야 합니다.
 
 `--mode fresh`는 신규 설치와 발송 흐름, `--mode upgrade`는 1.0.0 업그레이드, `--mode layout`은 신규 설치와 화면 배치만 검증합니다. `--mode all`은 fresh와 upgrade를 순서대로 실행합니다. 기존에 완료된 검증은 실제 소스 변경이나 결함 재현이 없는 한 반복하지 않습니다.
 
