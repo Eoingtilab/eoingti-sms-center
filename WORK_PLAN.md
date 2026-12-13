@@ -110,3 +110,11 @@
 - 정식 릴리스: https://github.com/Eoingtilab/eoingti-sms-center/releases/tag/v1.1.1 . 설치 ZIP·체크섬·운영 안내·라이선스 4개 자산 공개. 공개 ZIP을 ROOM-PC로 재다운로드하여 SHA-256 일치 확인.
 - 제품 코드 기준: 3eb97334de85edf725daa24459035449d0037179. 이후 변경은 완료 문서와 QA 증거만 포함한다. 이전 RC·1.1.0 완료 작업을 다시 구현·검증·배포하지 않는다.
 - 다음 작업 시작 위치: ROOM-PC `D:\4.Dev\0.Service_website\eoingti-sms-center`, GitHub main의 최신 완료 커밋, 이 WORK_PLAN.md와 DEPLOYMENT.md. 신규 요구가 없다면 개발·배포를 반복하지 않고 실제 운영 피드백을 기준으로 진행한다.
+
+## 카카오 발신키 등록 후속 확인 (2026-12-13 23:36 KST)
+
+소장님의 카카오 발신키 등록 안내 후 ROOM-PC Chrome의 실제 WordPress/NHN 화면을 읽기 전용으로 확인했다. new.eoingti.com의 기존 NalApps Notifications에서 KakaoTalk Bizmessage AppKey·Secret Key·발신키가 저장되어 있고 알림톡 연결 확인됨을 표시했다. NHN 발신 프로필 @eoingtilab은 정상 등록·활성화·채널 정상 상태다.
+
+NHN에 보이는 템플릿 11개는 둥글마켓/둥글 명칭이며 모두 검수 중이다. WordPress의 업무 알림 자동 발송과 각 업무 채널은 사용 안 함 상태를 유지했다. 새로운 메시지 발송, 템플릿 등록·변경, 자동 발송 활성화, 제품 수정·재검증·재배포는 하지 않았다. 이 상태 확인은 완료된 SMS Center 1.1.1의 실제 개발건 수에 추가하지 않는다.
+
+다음 카카오 작업은 적용할 업무와 기능 범위를 확정하고 해당 템플릿의 승인을 확인하는 것이다. 현재 SMS Center의 독립 SMS/LMS 발송과 기존 Notifications의 카카오 업무 알림은 각각의 구현 범위를 유지한다. 상세 관측은 DEPLOYMENT.md의 후속 확인 절에 기록한다.
