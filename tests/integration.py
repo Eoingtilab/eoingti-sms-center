@@ -10,7 +10,7 @@ php=shutil.which('php')
 node=shutil.which('node')
 assert php and node and base_wp.is_dir() and mdb.is_dir()
 assert hashlib.sha256((envroot/'mariadb-11.4.10-winx64.zip').read_bytes()).hexdigest()=='fb7c76f0804321ee373daa49145f2056d2d88f321b614130adeb05a1644ea003'
-ap=argparse.ArgumentParser();ap.add_argument('--mode',choices=['fresh','upgrade','all'],default='all');args=ap.parse_args()
+ap=argparse.ArgumentParser();ap.add_argument('--mode',choices=['fresh','upgrade','layout','all'],default='all');args=ap.parse_args()
 archive=root/'artifacts'/'eoingti-sms-center-1.1.0-rc.1.zip'
 original=root/'incoming'/'eoingti-sms-center-1.0.0.zip'
 assert archive.is_file() and original.is_file()

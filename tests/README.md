@@ -24,7 +24,7 @@ WordPress 자료는 공식 `https://wordpress.org/wordpress-7.2.zip` 및 공식 
 2. `python tools/build_release.py` (커밋 기준; 소스 수정 중에는 `--working` 옵션)
 3. `python -u tests/integration.py --mode all`
 
-`--mode fresh`는 신규 설치만, `--mode upgrade`는 1.0.0 업그레이드만 검증합니다. 기존에 완료된 검증은 실제 소스 변경이나 결함 재현이 없는 한 반복하지 않습니다.
+`--mode fresh`는 신규 설치만, `--mode upgrade`는 1.0.0 업그레이드만 검증합니다. `--mode layout`은 스타일만 변경했을 때 설치 ZIP 및 네 화면의 반응형·헤더 배치 회귀를 검증합니다. 기존에 완료된 검증은 실제 소스 변경이나 결함 재현이 없는 한 반복하지 않습니다.
 
 테스트는 매 실행마다 임시 DB·임의 자격 증명·별도 루프백 포트를 사용합니다. 종료 시 QA 서버를 종료합니다. 출력의 QA_PATH 하위 `evidence-fresh/`·`evidence-upgrade/`에서 관리자 PC·모바일 화면을 확인할 수 있습니다. `debug.log`는 플러그인 자체 경고만 검사하며, 외부 네트워크 차단에 따른 WordPress.org 업데이트 조회 경고는 플러그인 결함으로 분류하지 않습니다.
 

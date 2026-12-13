@@ -120,6 +120,12 @@ async function screens(page,rc){
       await page.goto(admin(tab),{waitUntil:'domcontentloaded'});
       const layout=await page.locator('.esms').evaluate(e=>({width:e.getBoundingClientRect().width,scroll:e.scrollWidth}));
       check(layout.scroll<=layout.width+3,'mobile content overflow '+(tab||'send')+' '+JSON.stringify(layout));
+      const headerBounds=await page.evaluate(()=>{
+        const brand=document.querySelector('.nalapps-brand').getBoundingClientRect();
+        const bar=document.querySelector('#wpadminbar').getBoundingClientRect();
+        return {brandTop:brand.top,barBottom:bar.bottom};
+      });
+      check(headerBounds.brandTop>=headerBounds.barBottom-1,'mobile header clear of toolbar '+(tab||'send')+' '+JSON.stringify(headerBounds));
       await page.screenshot({path:path.join(evidence,'mobile-'+(tab||'send')+'.png'),fullPage:true,animations:'disabled'});
     }
     await page.setViewportSize({width:1440,height:1000});
@@ -134,7 +140,10 @@ async function screens(page,rc){
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
     await login(page,process.env.ESMS_QA_USER,process.env.ESMS_QA_PASSWORD);
-    if(mode==='upgrade'){
+    if(mode==='layout'){
+      await upload(page,zip);
+      await screens(page,true);
+    }else if(mode==='upgrade'){
       await upload(page,original);
       await settings(page,true);await settings(page,false,true);
       await contact(page,1);await contact(page,2,true);
