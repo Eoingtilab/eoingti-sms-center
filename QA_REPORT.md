@@ -2,6 +2,10 @@
 
 - 검증일: 2026-12-13 (KST)
 - 검증 PC: ROOM-PC
+## 이전 RC 검증 기록
+
+아래 RC 기록은 당시 실행 결과를 보존한 것입니다. 최종 1.1.0 및 운영 적용 결과는 뒤의 별도 절을 기준으로 합니다.
+
 - 후보: 1.1.0-rc.1
 - 설치 ZIP: eoingti-sms-center-1.1.0-rc.1.zip
 - 배포 후보 SHA-256: f08fe19b3dcc4534f4e479638e13b8fd7fb73fb9ba9f1cef188a8149aa018c4f
@@ -46,3 +50,30 @@
 - 릴리스 커밋: 6977349386e19da8ecce082fdd5f7bb7a773d6f0.
 - 실제 GitHub 자산 재다운로드 SHA-256 일치 확인 (2026-12-13 22:04:59 KST).
 - 릴리스 이후 기록 수정은 문서만 변경한다.
+
+
+## 최종 1.1.0 통합 검증 (2026-12-13)
+
+- 실행: ROOM-PC, 22:23:21~22:30:35 KST. 제품 코드 b95c8ed, 이후 문서만 수정.
+- 설치 ZIP: eoingti-sms-center-1.1.0.zip, 45,392 bytes, 17개 파일.
+- SHA-256: `8ace1e240d757edd987ca5a9fc7456b28e4f71e297d6a8a45fba2ddee64204c7`.
+- 기존 RC 검증은 재실행하지 않았다. F16~F23 추가 구현을 포함한 최종 ZIP으로 한 차례의 묶음 검증을 실행했다.
+- PHP 8.4 문법 검사 9개 파일, JavaScript 문법 검사, Python 구문 검사 및 오프라인 75개 검사항목 통과.
+
+| 최종 환경 | 실제 결과 |
+| --- | --- |
+| WordPress 7.2 / PHP 8.4.24 / MariaDB 11.4.10 | 신규 87개 + 1.0.0 업데이트 53개 브라우저 검사항목 통과. INTEGRATION_PASS all |
+| WordPress 6.4 / PHP 8.1.34 / MariaDB 11.4.10 | 선언된 최소 버전 신규 설치 87개 브라우저 검사항목 통과. INTEGRATION_PASS fresh |
+| 각 환경의 추가 실제 wpdb 검사 | 설정 동시 저장 19개, 사이트 건강 11개, 손상 상태 렌더링, 기존 연결 가져오기 22개 통과 |
+| 브라우저 및 PHP | 두 환경 모두 브라우저 page error 및 플러그인 자체 PHP 경고 0개 |
+| 모바일 | 네 화면 내용 가로 넘침 없음, 헤더 brandTop=65 / toolbar bottom=46. 최종 모바일 문자 작성 캡처 직접 확인 |
+
+검사에는 미리보기 변경 후 발송 차단, 긴급 중지의 오래된 폼/CAS 보호, 수신거부·중복 차단, 기존 데이터 보존, 검증된 기존 연결의 새 암호화 저장, 가져오기 후 발송 OFF, 원본 설정 불변이 포함된다. 기존 연결 검사에서 발신번호 GET 1회 외에 문자 발송 호출은 없었다.
+
+격리 QA의 모든 NHN 응답은 모의 응답이며 외부 HTTP와 자산 요청을 차단했다. 이 결과를 실제 통신사 전달 성공이나 운영 실발송으로 해석하지 않는다. 실제 운영 설치와 승인된 1건 발송은 DEPLOYMENT.md에 따로 기록한다.
+
+### 최종 증거
+
+- 현재 버전 및 업데이트: `.test-env/qa-xgbhk50w/integration-summary.json`과 해당 evidence-fresh/evidence-upgrade.
+- 최소 지원 버전: `.test-env/qa-kibo4ea4/integration-summary.json`과 해당 evidence-fresh.
+- 공개 가능한 실행 요약은 `tests/results/1.1.0-wp72.json`, `tests/results/1.1.0-wp64.json`에 보관한다. 자격 증명·원문 전화번호·운영 데이터는 포함하지 않는다.

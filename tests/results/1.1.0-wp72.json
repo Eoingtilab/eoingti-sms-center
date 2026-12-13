@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "started_utc": "2026-12-13T13:23:21+00:00",
+  "package": "eoingti-sms-center-1.1.0.zip",
+  "package_version": "1.1.0",
+  "package_sha256": "8ace1e240d757edd987ca5a9fc7456b28e4f71e297d6a8a45fba2ddee64204c7",
+  "wordpress": "7.2",
+  "mariadb": "11.4.10",
+  "mode": "all",
+  "network": "loopback only; NHN mocked",
+  "status": "passed",
+  "scenarios": [
+    {
+      "mode": "fresh",
+      "status": "passed",
+      "evidence": "evidence-fresh",
+      "browser_assertions": 87,
+      "cli_tests": [
+        "settings-concurrency.php",
+        "diagnostics.php",
+        "view-resilience.php",
+        "connection-import.php"
+      ],
+      "plugin_php_warnings": 0,
+      "elapsed_seconds": 138.5
+    },
+    {
+      "mode": "upgrade",
+      "status": "passed",
+      "evidence": "evidence-upgrade",
+      "browser_assertions": 53,
+      "plugin_php_warnings": 0,
+      "elapsed_seconds": 73.48
+    }
+  ],
+  "php": "8.4.24",
+  "finished_utc": "2026-12-13T13:27:56+00:00"
+}
