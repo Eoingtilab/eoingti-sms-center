@@ -1,0 +1,26 @@
+.esms{--esms-line:#dce2ea;--esms-text:#172938;--esms-muted:#465a6b;max-width:1120px;color:var(--esms-text)}
+.esms h1{font-size:28px;font-weight:650;line-height:1.35;padding-bottom:12px}
+.esms h2,.esms h3{margin:0;line-height:1.4}.esms h2{font-size:22px}.esms h3{font-size:17px;margin-bottom:14px}
+.esms p,.esms label,.esms summary{font-size:14px;line-height:1.55}
+.esms .description,.esms small{color:var(--esms-muted)}
+.esms .nav-tab-wrapper,.esms-heading,.esms-actions,.esms-confirm{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.esms-heading{justify-content:space-between;margin:20px 0}
+.esms-heading details{max-width:700px}.esms summary{cursor:pointer;color:#135e96}
+.esms summary:hover{text-decoration:underline}
+.esms .nav-tab{margin-left:0}
+.esms-card{min-width:0;margin:14px 0;padding:20px;border:1px solid var(--esms-line);border-radius:10px;background:#fff;box-sizing:border-box}
+.esms-settings{max-width:680px}
+.esms-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.esms-grid>.esms-card{margin-block:8px}
+.esms-field{display:grid;gap:5px;margin:10px 0;font-weight:600}
+.esms-field input:not([type=checkbox]),.esms-field select,.esms textarea{min-width:0;width:100%;max-width:100%;box-sizing:border-box}
+.esms textarea{padding:8px 10px;font-size:14px;resize:vertical}
+.esms-actions,.esms-confirm{margin-block:12px}.esms .button{min-height:34px;line-height:1.4;white-space:normal;padding-block:6px}
+.esms .notice{margin-left:0}
+.esms-status{display:inline-block;background:#edf3f8;color:#173c56;border-radius:16px;padding:4px 10px;font-weight:600}
+.esms-message{background:#eef5fb;max-width:44ch;margin:12px 0;padding:12px 14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.esms-numbers{overflow-wrap:anywhere}
+.esms-table{overflow-x:auto}.esms-table table{min-width:460px}.esms-table td{vertical-align:middle}
+.esms :focus-visible{outline:2px solid #135e96;outline-offset:2px}
+.esms [hidden]{display:none!important}
+@media(max-width:720px){.esms-grid{grid-template-columns:1fr;gap:0}.esms-card{padding:14px}.esms .nav-tab-wrapper{gap:5px}.esms .nav-tab{margin-top:0}.esms-heading{align-items:flex-start}}

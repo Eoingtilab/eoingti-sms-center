@@ -1,0 +1,11 @@
+incoming/
+artifacts/
+.env
+.env.*
+*.log
+__pycache__/
+*.sqlite
+*.sql
+node_modules/
+vendor/
+.test-env/
